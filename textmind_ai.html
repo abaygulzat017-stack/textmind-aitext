@@ -1,0 +1,1522 @@
+<!DOCTYPE html>
+<html lang="kk">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>TextMind AI — Интеллектуалды мәтін талдау жүйесі</title>
+  <style>
+    :root {
+      --bg-cyber: #12092A;
+      --bg-cyber-dark: #0A051A;
+      --grid-line: #301868;
+      --card-lavender: #F5F0FF;
+      --card-white: #FFFFFF;
+      --purple-vivid: #9333EA;
+      --violet-deep: #6D28D9;
+      --neon-pink: #EC4899;
+      --neon-cyan: #22D3EE;
+      --text-dark: #1E103C;
+      --text-muted: #5B4B8A;
+      --border-soft: rgba(147, 51, 234, 0.25);
+    }
+
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+      font-family: system-ui, -apple-system, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    }
+
+    body {
+      background-color: var(--bg-cyber);
+      color: #F8FAFC;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+      background-image:
+        linear-gradient(to right, rgba(48, 24, 104, 0.55) 1px, transparent 1px),
+        linear-gradient(to bottom, rgba(48, 24, 104, 0.55) 1px, transparent 1px),
+        radial-gradient(circle at 15% 10%, rgba(147, 51, 234, 0.28), transparent 40%),
+        radial-gradient(circle at 85% 20%, rgba(34, 211, 238, 0.18), transparent 40%);
+      background-size: 36px 36px, 36px 36px, 100% 100%, 100% 100%;
+    }
+
+    .mono {
+      font-family: ui-monospace, SFMono-Regular, Menlo, Monaco, Consolas, monospace;
+    }
+
+    /* Splash Screen */
+    #splashScreen {
+      position: fixed;
+      inset: 0;
+      z-index: 1000;
+      background: radial-gradient(circle at center, #1E0E46 0%, #0A051A 100%);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      text-align: center;
+      transition: opacity 0.6s ease, visibility 0.6s ease;
+    }
+    #splashScreen.hide {
+      opacity: 0;
+      visibility: hidden;
+      pointer-events: none;
+    }
+    .splash-ring {
+      width: 110px;
+      height: 110px;
+      border-radius: 28px;
+      border: 2px solid var(--neon-cyan);
+      box-shadow: 0 0 30px rgba(34, 211, 238, 0.4), inset 0 0 20px rgba(236, 72, 153, 0.35);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      margin-bottom: 1.5rem;
+      animation: pulseGlow 2.2s infinite alternate;
+    }
+    @keyframes pulseGlow {
+      from { transform: scale(0.97); box-shadow: 0 0 20px rgba(34, 211, 238, 0.35); }
+      to { transform: scale(1.03); box-shadow: 0 0 42px rgba(236, 72, 153, 0.55); }
+    }
+    .splash-title {
+      font-size: clamp(2rem, 5vw, 3.2rem);
+      font-weight: 800;
+      background: linear-gradient(90deg, #FFFFFF, var(--neon-cyan), var(--neon-pink));
+      -webkit-background-clip: text;
+      -webkit-text-fill-color: transparent;
+      letter-spacing: -0.02em;
+    }
+    .splash-bar {
+      width: 260px;
+      height: 6px;
+      background: #23124D;
+      border-radius: 99px;
+      overflow: hidden;
+      margin: 1.25rem auto;
+      border: 1px solid rgba(34, 211, 238, 0.3);
+    }
+    .splash-bar-fill {
+      height: 100%;
+      width: 0%;
+      background: linear-gradient(90deg, var(--neon-cyan), var(--purple-vivid), var(--neon-pink));
+      animation: fillProg 1.6s cubic-bezier(0.22, 1, 0.36, 1) forwards;
+    }
+    @keyframes fillProg {
+      to { width: 100%; }
+    }
+
+    /* Top Cyber-Purple Stand Header */
+    .stand-banner {
+      position: relative;
+      background: linear-gradient(135deg, #160A35 0%, #1E0D4A 50%, #12092A 100%);
+      border-bottom: 2px solid var(--neon-pink);
+      box-shadow: 0 10px 35px rgba(0, 0, 0, 0.55);
+      overflow: hidden;
+    }
+    .banner-frame {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 1.5rem 1.25rem 1.25rem;
+      display: grid;
+      grid-template-columns: 180px 1fr 180px;
+      align-items: center;
+      gap: 1rem;
+    }
+    @media (max-width: 920px) {
+      .banner-frame {
+        grid-template-columns: 1fr;
+        text-align: center;
+      }
+      .neural-side {
+        display: none;
+      }
+    }
+    .top-pill {
+      display: inline-block;
+      padding: 0.35rem 1.1rem;
+      border-radius: 999px;
+      border: 1.5px solid var(--neon-cyan);
+      background: rgba(34, 211, 238, 0.1);
+      color: var(--neon-cyan);
+      font-size: 0.75rem;
+      font-weight: 800;
+      letter-spacing: 0.06em;
+      text-transform: uppercase;
+      margin-bottom: 0.65rem;
+    }
+    .main-title {
+      font-size: clamp(1.6rem, 3.6vw, 2.65rem);
+      font-weight: 800;
+      color: #FFFFFF;
+      line-height: 1.15;
+      letter-spacing: -0.02em;
+    }
+    .main-subtitle {
+      font-size: clamp(0.95rem, 1.8vw, 1.22rem);
+      font-weight: 700;
+      color: var(--neon-cyan);
+      margin-top: 0.35rem;
+    }
+    .banner-divider {
+      height: 2px;
+      max-width: 540px;
+      margin: 0.75rem auto;
+      background: linear-gradient(90deg, transparent, var(--neon-pink), transparent);
+    }
+    .principle-pill {
+      display: inline-block;
+      padding: 0.45rem 1.25rem;
+      border-radius: 12px;
+      border: 1.5px solid var(--neon-pink);
+      background: rgba(236, 72, 153, 0.14);
+      color: #F9A8D4;
+      font-size: 0.88rem;
+      font-weight: 700;
+    }
+    .neural-side {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.35rem;
+    }
+    .neural-tag-top {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--neon-cyan);
+      letter-spacing: 0.05em;
+    }
+    .neural-tag-bot {
+      font-size: 0.68rem;
+      font-weight: 700;
+      color: var(--neon-pink);
+      letter-spacing: 0.05em;
+    }
+
+    /* Navigation Tabs */
+    .nav-bar {
+      max-width: 1280px;
+      margin: 0 auto;
+      padding: 0 1.25rem 1rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: center;
+      gap: 0.6rem;
+    }
+    .tab-btn {
+      border: 1.5px solid rgba(147, 51, 234, 0.45);
+      background: rgba(18, 9, 42, 0.85);
+      color: #E2D9F3;
+      padding: 0.65rem 1.15rem;
+      border-radius: 12px;
+      font-size: 0.88rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .tab-btn:hover {
+      border-color: var(--neon-cyan);
+      color: #FFFFFF;
+      transform: translateY(-2px);
+    }
+    .tab-btn:active {
+      transform: scale(0.96);
+    }
+    .tab-btn.active {
+      background: linear-gradient(90deg, var(--violet-deep), var(--purple-vivid));
+      border-color: var(--neon-cyan);
+      color: #FFFFFF;
+      box-shadow: 0 0 20px rgba(147, 51, 234, 0.55);
+    }
+
+    /* Main Workspace Container */
+    .workspace {
+      max-width: 1280px;
+      width: 100%;
+      margin: 1.5rem auto;
+      padding: 0 1.25rem 2.5rem;
+      flex: 1;
+    }
+    .tab-section {
+      display: none;
+      animation: fadeSlide 0.32s ease;
+    }
+    .tab-section.active {
+      display: block;
+    }
+    @keyframes fadeSlide {
+      from { opacity: 0; transform: translateY(10px); }
+      to { opacity: 1; transform: translateY(0); }
+    }
+
+    /* Lavender Stand Cards */
+    .stand-card {
+      background: var(--card-lavender);
+      color: var(--text-dark);
+      border-radius: 18px;
+      border: 2px solid rgba(147, 51, 234, 0.35);
+      box-shadow: 0 14px 32px rgba(5, 2, 18, 0.45);
+      padding: 1.35rem;
+    }
+    .section-ribbon {
+      background: linear-gradient(90deg, #160A35, #291261);
+      color: #FFFFFF;
+      padding: 0.7rem 1.2rem;
+      border-radius: 12px;
+      border: 1.5px solid var(--neon-pink);
+      font-size: 1rem;
+      font-weight: 800;
+      margin-bottom: 1.15rem;
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+    }
+
+    /* Buttons */
+    .btn {
+      border: none;
+      border-radius: 10px;
+      padding: 0.6rem 1.1rem;
+      font-size: 0.85rem;
+      font-weight: 700;
+      cursor: pointer;
+      transition: transform 0.15s ease, box-shadow 0.2s ease, opacity 0.2s ease;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.4rem;
+    }
+    .btn:hover { transform: translateY(-1.5px); }
+    .btn:active { transform: scale(0.95); }
+    .btn-primary {
+      background: linear-gradient(90deg, var(--violet-deep), var(--purple-vivid));
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(109, 40, 217, 0.4);
+    }
+    .btn-pink {
+      background: linear-gradient(90deg, #DB2777, var(--neon-pink));
+      color: #FFFFFF;
+      box-shadow: 0 4px 14px rgba(236, 72, 153, 0.35);
+    }
+    .btn-cyan {
+      background: #0E7490;
+      color: #FFFFFF;
+    }
+    .btn-outline {
+      background: #FFFFFF;
+      color: var(--violet-deep);
+      border: 1.5px solid rgba(109, 40, 217, 0.35);
+    }
+    .btn-accept {
+      background: #059669;
+      color: #FFFFFF;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.78rem;
+    }
+    .btn-reject {
+      background: #E11D48;
+      color: #FFFFFF;
+      padding: 0.4rem 0.8rem;
+      font-size: 0.78rem;
+    }
+
+    /* Grid Layouts */
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1.15fr 0.85fr;
+      gap: 1.25rem;
+    }
+    .grid-equal-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.15rem;
+    }
+    .grid-3 {
+      display: grid;
+      grid-template-columns: repeat(3, 1fr);
+      gap: 1rem;
+    }
+    .grid-4 {
+      display: grid;
+      grid-template-columns: repeat(4, 1fr);
+      gap: 0.9rem;
+    }
+    @media (max-width: 900px) {
+      .grid-2, .grid-equal-2, .grid-3 { grid-template-columns: 1fr; }
+      .grid-4 { grid-template-columns: repeat(2, 1fr); }
+    }
+
+    /* Inputs & Textareas */
+    textarea.cyber-textarea {
+      width: 100%;
+      border: 2px solid rgba(109, 40, 217, 0.3);
+      border-radius: 12px;
+      padding: 0.9rem;
+      font-size: 0.95rem;
+      line-height: 1.6;
+      color: var(--text-dark);
+      background: #FFFFFF;
+      resize: vertical;
+      outline: none;
+      transition: border-color 0.2s ease;
+    }
+    textarea.cyber-textarea:focus {
+      border-color: var(--purple-vivid);
+      box-shadow: 0 0 0 3px rgba(147, 51, 234, 0.15);
+    }
+
+    /* Privacy Guard Bar */
+    .privacy-bar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      flex-wrap: wrap;
+      gap: 0.5rem;
+      padding: 0.6rem 0.9rem;
+      border-radius: 10px;
+      background: #EDE9FE;
+      border: 1px solid #C4B5FD;
+      font-size: 0.8rem;
+      font-weight: 600;
+      color: #4C1D95;
+      margin-bottom: 0.85rem;
+    }
+    .privacy-bar.alert {
+      background: #FFE4E6;
+      border-color: #FDA4AF;
+      color: #9F1239;
+    }
+
+    /* Metrics Strip */
+    .metric-pill {
+      background: #FFFFFF;
+      border: 1.5px solid rgba(147, 51, 234, 0.22);
+      border-radius: 12px;
+      padding: 0.75rem;
+      text-align: center;
+    }
+    .metric-pill .num {
+      font-size: 1.45rem;
+      font-weight: 800;
+      color: var(--violet-deep);
+    }
+    .metric-pill .lbl {
+      font-size: 0.75rem;
+      font-weight: 600;
+      color: var(--text-muted);
+    }
+
+    /* Issue Cards */
+    .issue-card {
+      background: #FFFFFF;
+      border-radius: 12px;
+      padding: 0.95rem;
+      border-left: 5px solid var(--purple-vivid);
+      border-top: 1px solid #E9D5FF;
+      border-right: 1px solid #E9D5FF;
+      border-bottom: 1px solid #E9D5FF;
+      margin-bottom: 0.75rem;
+      transition: all 0.2s ease;
+    }
+    .issue-card.accepted {
+      border-left-color: #059669;
+      background: #ECFDF5;
+    }
+    .issue-card.rejected {
+      border-left-color: #94A3B8;
+      opacity: 0.62;
+    }
+    .cat-badge {
+      display: inline-block;
+      padding: 0.2rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.72rem;
+      font-weight: 800;
+      text-transform: uppercase;
+    }
+    .cat-tech { background: #CFFAFE; color: #0E7490; }
+    .cat-ortho { background: #F3E8FF; color: #7E22CE; }
+    .cat-punct { background: #FCE7F3; color: #BE185D; }
+    .cat-gram { background: #EDE9FE; color: #5B21B6; }
+    .cat-lex { background: #FAE8FF; color: #A21CAF; }
+
+    /* Module Cards (Matching Stand) */
+    .module-box {
+      background: #FFFFFF;
+      border-radius: 14px;
+      padding: 1rem 1.1rem;
+      border: 1px solid #E9D5FF;
+      border-left: 6px solid var(--purple-vivid);
+    }
+    .module-tag {
+      display: inline-block;
+      padding: 0.18rem 0.6rem;
+      border-radius: 999px;
+      font-size: 0.7rem;
+      font-weight: 800;
+      color: #FFFFFF;
+      margin-bottom: 0.4rem;
+    }
+
+    /* 8-Step Interactive Pipeline */
+    .step-node {
+      background: #FFFFFF;
+      border: 2px solid #DDD6FE;
+      border-radius: 12px;
+      padding: 0.85rem;
+      cursor: pointer;
+      transition: all 0.2s ease;
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+    }
+    .step-node:hover, .step-node.active {
+      border-color: var(--neon-pink);
+      background: #FAF5FF;
+      transform: translateX(4px);
+      box-shadow: 0 4px 14px rgba(147, 51, 234, 0.18);
+    }
+    .step-circle {
+      width: 32px;
+      height: 32px;
+      border-radius: 50%;
+      color: #FFFFFF;
+      font-weight: 800;
+      font-size: 0.85rem;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      flex-shrink: 0;
+    }
+
+    /* Tables & Progress Bars */
+    table.stand-table {
+      width: 100%;
+      border-collapse: collapse;
+      background: #FFFFFF;
+      border-radius: 12px;
+      overflow: hidden;
+      font-size: 0.85rem;
+    }
+    table.stand-table th {
+      background: #1A0B3E;
+      color: var(--neon-cyan);
+      padding: 0.7rem 0.65rem;
+      text-align: center;
+      font-weight: 700;
+    }
+    table.stand-table th:first-child, table.stand-table td:first-child {
+      text-align: left;
+      padding-left: 1rem;
+    }
+    table.stand-table td {
+      padding: 0.65rem;
+      text-align: center;
+      border-bottom: 1px solid #EDE9FE;
+      color: var(--text-dark);
+    }
+    table.stand-table tr.summary-row {
+      background: #F3E8FF;
+      font-weight: 800;
+    }
+
+    .bar-track {
+      width: 100%;
+      height: 12px;
+      background: #E9D5FF;
+      border-radius: 999px;
+      overflow: hidden;
+      margin-top: 0.35rem;
+    }
+    .bar-fill {
+      height: 100%;
+      border-radius: 999px;
+      transition: width 0.5s ease;
+    }
+
+    /* Toast Notification */
+    #toast {
+      position: fixed;
+      bottom: 20px;
+      right: 20px;
+      z-index: 999;
+      background: #1A0B3E;
+      color: #FFFFFF;
+      border: 1.5px solid var(--neon-cyan);
+      padding: 0.75rem 1.15rem;
+      border-radius: 12px;
+      font-size: 0.85rem;
+      font-weight: 600;
+      box-shadow: 0 10px 25px rgba(0, 0, 0, 0.5);
+      opacity: 0;
+      transform: translateY(12px);
+      pointer-events: none;
+      transition: all 0.25s ease;
+    }
+    #toast.show {
+      opacity: 1;
+      transform: translateY(0);
+    }
+
+    footer {
+      background: var(--bg-cyber-dark);
+      border-top: 1px solid var(--grid-line);
+      padding: 1rem;
+      text-align: center;
+      font-size: 0.8rem;
+      color: #A78BFA;
+    }
+  </style>
+</head>
+<body>
+
+  <!-- Animated Intro Splash -->
+  <div id="splashScreen">
+    <div class="splash-ring">
+      <svg width="54" height="54" viewBox="0 0 64 64" fill="none">
+        <circle cx="14" cy="18" r="5" stroke="#22D3EE" stroke-width="2.5"/>
+        <circle cx="14" cy="46" r="5" stroke="#EC4899" stroke-width="2.5"/>
+        <circle cx="32" cy="12" r="5" stroke="#EC4899" stroke-width="2.5"/>
+        <circle cx="32" cy="32" r="6" stroke="#22D3EE" stroke-width="2.5"/>
+        <circle cx="32" cy="52" r="5" stroke="#22D3EE" stroke-width="2.5"/>
+        <circle cx="50" cy="32" r="5" stroke="#EC4899" stroke-width="2.5"/>
+        <line x1="19" y1="18" x2="27" y2="14" stroke="#9333EA" stroke-width="2"/>
+        <line x1="19" y1="20" x2="26" y2="30" stroke="#9333EA" stroke-width="2"/>
+        <line x1="19" y1="44" x2="26" y2="34" stroke="#9333EA" stroke-width="2"/>
+        <line x1="19" y1="46" x2="27" y2="50" stroke="#9333EA" stroke-width="2"/>
+        <line x1="38" y1="32" x2="45" y2="32" stroke="#22D3EE" stroke-width="2.2"/>
+      </svg>
+    </div>
+    <div class="splash-title">TextMind AI</div>
+    <p style="color:#CBD5E1; font-size:0.95rem; margin-top:0.4rem;">
+      Қазақ тіліндегі мәтінді интеллектуалды талдау жүйесі
+    </p>
+    <div class="splash-bar"><div class="splash-bar-fill"></div></div>
+    <button class="btn btn-primary" onclick="closeSplash()">Жүйеге өту →</button>
+  </div>
+
+  <div id="toast">Хабарлама</div>
+
+  <!-- Top Stand-Matched Banner -->
+  <header class="stand-banner">
+    <div class="banner-frame">
+      <!-- Left Neural Network SVG -->
+      <div class="neural-side">
+        <span class="neural-tag-top mono">NLP • TOKENIZATION</span>
+        <svg width="145" height="105" viewBox="0 0 160 115" fill="none">
+          <g stroke="#7C3AED" stroke-width="1.4" opacity="0.85">
+            <line x1="25" y1="22" x2="78" y2="16"/><line x1="25" y1="22" x2="78" y2="44"/><line x1="25" y1="22" x2="78" y2="72"/>
+            <line x1="25" y1="58" x2="78" y2="16"/><line x1="25" y1="58" x2="78" y2="44"/><line x1="25" y1="58" x2="78" y2="72"/><line x1="25" y1="58" x2="78" y2="98"/>
+            <line x1="25" y1="92" x2="78" y2="44"/><line x1="25" y1="92" x2="78" y2="72"/><line x1="25" y1="92" x2="78" y2="98"/>
+            <line x1="78" y1="16" x2="135" y2="38"/><line x1="78" y1="44" x2="135" y2="38"/><line x1="78" y1="44" x2="135" y2="76"/>
+            <line x1="78" y1="72" x2="135" y2="38"/><line x1="78" y1="72" x2="135" y2="76"/><line x1="78" y1="98" x2="135" y2="76"/>
+          </g>
+          <circle cx="25" cy="22" r="6" fill="#12092A" stroke="#22D3EE" stroke-width="2.5"/>
+          <circle cx="25" cy="58" r="6" fill="#12092A" stroke="#22D3EE" stroke-width="2.5"/>
+          <circle cx="25" cy="92" r="6" fill="#12092A" stroke="#22D3EE" stroke-width="2.5"/>
+          <circle cx="78" cy="16" r="6" fill="#12092A" stroke="#EC4899" stroke-width="2.5"/>
+          <circle cx="78" cy="44" r="6" fill="#12092A" stroke="#EC4899" stroke-width="2.5"/>
+          <circle cx="78" cy="72" r="6" fill="#12092A" stroke="#EC4899" stroke-width="2.5"/>
+          <circle cx="78" cy="98" r="6" fill="#12092A" stroke="#EC4899" stroke-width="2.5"/>
+          <circle cx="135" cy="38" r="6.5" fill="#12092A" stroke="#22D3EE" stroke-width="2.5"/>
+          <circle cx="135" cy="76" r="6.5" fill="#12092A" stroke="#22D3EE" stroke-width="2.5"/>
+        </svg>
+        <span class="neural-tag-bot mono">F1-SCORE = 0.88</span>
+      </div>
+
+      <!-- Center Title Block -->
+      <div style="text-align:center;">
+        <div class="top-pill">ҒЫЛЫМИ ЗЕРТТЕУ ЖОБАСЫ • ИНФОРМАТИКА</div>
+        <h1 class="main-title">TextMind AI: Intelligent Text Analysis System</h1>
+        <p class="main-subtitle">Қазақ тіліндегі мәтінді интеллектуалды талдау және қателерді анықтау жүйесі</p>
+        <div class="banner-divider"></div>
+        <div class="principle-pill">Бірлескен тексеру: AI жобалайды — адам бекітеді</div>
+      </div>
+
+      <!-- Right Neural Network SVG -->
+      <div class="neural-side">
+        <span class="neural-tag-top mono">MORPHO-ANALYSIS</span>
+        <svg width="145" height="105" viewBox="0 0 160 115" fill="none">
+          <g stroke="#7C3AED" stroke-width="1.4" opacity="0.85">
+            <line x1="25" y1="38" x2="82" y2="16"/><line x1="25" y1="38" x2="82" y2="44"/><line x1="25" y1="38" x2="82" y2="72"/>
+            <line x1="25" y1="76" x2="82" y2="44"/><line x1="25" y1="76" x2="82" y2="72"/><line x1="25" y1="76" x2="82" y2="98"/>
+            <line x1="82" y1="16" x2="135" y2="22"/><line x1="82" y1="44" x2="135" y2="22"/><line x1="82" y1="44" x2="135" y2="58"/>
+            <line x1="82" y1="72" x2="135" y2="58"/><line x1="82" y1="72" x2="135" y2="92"/><line x1="82" y1="98" x2="135" y2="92"/>
+          </g>
+          <circle cx="25" cy="38" r="6.5" fill="#12092A" stroke="#22D3EE" stroke-width="2.5"/>
+          <circle cx="25" cy="76" r="6.5" fill="#12092A" stroke="#22D3EE" stroke-width="2.5"/>
+          <circle cx="82" cy="16" r="6" fill="#12092A" stroke="#EC4899" stroke-width="2.5"/>
+          <circle cx="82" cy="44" r="6" fill="#12092A" stroke="#EC4899" stroke-width="2.5"/>
+          <circle cx="82" cy="72" r="6" fill="#12092A" stroke="#EC4899" stroke-width="2.5"/>
+          <circle cx="82" cy="98" r="6" fill="#12092A" stroke="#EC4899" stroke-width="2.5"/>
+          <circle cx="135" cy="22" r="6" fill="#12092A" stroke="#22D3EE" stroke-width="2.5"/>
+          <circle cx="135" cy="58" r="6" fill="#12092A" stroke="#22D3EE" stroke-width="2.5"/>
+          <circle cx="135" cy="92" r="6" fill="#12092A" stroke="#22D3EE" stroke-width="2.5"/>
+        </svg>
+        <span class="neural-tag-bot mono">AI + HUMAN CHECK</span>
+      </div>
+    </div>
+
+    <!-- Navigation Tabs -->
+    <nav class="nav-bar">
+      <button class="tab-btn active" data-target="tabAnalyze">✍️ Мәтінді талдау (TextMind Lab)</button>
+      <button class="tab-btn" data-target="tabArchitecture">⚙️ 8 кезеңдік NLP & 6 модуль</button>
+      <button class="tab-btn" data-target="tabMetrics">📊 Эксперимент & Сауалнама</button>
+      <button class="tab-btn" data-target="tabPisa">📚 PISA & Сауаттылық тесті</button>
+    </nav>
+  </header>
+
+  <!-- Main Workspace -->
+  <main class="workspace">
+
+    <!-- ==================== TAB A: LIVE KAZAKH TEXT ANALYZER ==================== -->
+    <section id="tabAnalyze" class="tab-section active">
+      <div class="section-ribbon">
+        <span>1. Практикалық мәтін талдау модулі (Орфография • Пунктуация • Морфология • Контекст)</span>
+        <span class="mono" style="font-size:0.78rem; color:var(--neon-cyan);">Autonomous Kazakh NLP Engine</span>
+      </div>
+
+      <!-- Metrics Strip -->
+      <div class="grid-4" style="margin-bottom:1.25rem;">
+        <div class="metric-pill">
+          <div class="num" id="statWords">0</div>
+          <div class="lbl">Сөз саны (Tokens)</div>
+        </div>
+        <div class="metric-pill">
+          <div class="num" id="statSentences">0</div>
+          <div class="lbl">Сөйлем саны</div>
+        </div>
+        <div class="metric-pill">
+          <div class="num" id="statFound" style="color:#DB2777;">0</div>
+          <div class="lbl">Табылған қателер</div>
+        </div>
+        <div class="metric-pill">
+          <div class="num" id="statAccepted" style="color:#059669;">0</div>
+          <div class="lbl">Бекітілген түзетулер</div>
+        </div>
+      </div>
+
+      <div class="grid-2">
+        <!-- Left Column: Input & Controls -->
+        <div class="stand-card">
+          <div class="privacy-bar" id="privacyBar">
+            <span>🛡️ Қауіпсіздік сүзгісі белсенді: ЖСН, телефон, құпиясөздер тексеріледі және сақталмайды</span>
+            <span id="privacyStatus" style="font-weight:800;">Қауіпсіз</span>
+          </div>
+
+          <div style="display:flex; flex-wrap:wrap; gap:0.45rem; margin-bottom:0.85rem;">
+            <button class="btn btn-outline" onclick="loadPreset(0)">📄 1. Информатика мәтіні</button>
+            <button class="btn btn-outline" onclick="loadPreset(1)">📖 2. Көркем мәтін</button>
+            <button class="btn btn-outline" onclick="loadPreset(2)">🔬 3. Ғылыми стиль</button>
+            <button class="btn btn-cyan" onclick="simulateOCR()">📸 Қолжазба OCR жүктеу</button>
+          </div>
+
+          <label for="inputBox" style="display:block; font-weight:800; font-size:0.88rem; margin-bottom:0.45rem; color:#2E1065;">
+            Тексерілетін қазақша мәтін:
+          </label>
+          <textarea id="inputBox" class="cyber-textarea" rows="6" placeholder="Қазақша мәтінді осында енгізіңіз..."></textarea>
+
+          <div style="display:flex; flex-wrap:wrap; gap:0.6rem; margin-top:0.9rem;">
+            <button class="btn btn-primary" onclick="runAnalysis()">🔍 Мәтінді талдау</button>
+            <button class="btn btn-pink" onclick="acceptAllFixes()">✓ Барлық ұсынысты бекіту</button>
+            <button class="btn btn-outline" onclick="clearInput()">🧹 Тазарту</button>
+          </div>
+
+          <!-- Live Final Corrected Text -->
+          <div style="margin-top:1.25rem; padding-top:1rem; border-top:1.5px dashed #C4B5FD;">
+            <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+              <span style="font-weight:800; font-size:0.88rem; color:#065F46;">
+                ✅ Адам бекіткен соңғы нұсқа:
+              </span>
+              <button class="btn btn-outline" style="padding:0.35rem 0.75rem; font-size:0.78rem;" onclick="copyFinalText()">
+                📋 Көшіру
+              </button>
+            </div>
+            <textarea id="outputBox" class="cyber-textarea" rows="5" readonly style="background:#FAF5FF; border-color:#A78BFA;"></textarea>
+          </div>
+        </div>
+
+        <!-- Right Column: Human-in-the-Loop Issue Review -->
+        <div class="stand-card">
+          <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.85rem; padding-bottom:0.65rem; border-bottom:1.5px solid #DDD6FE;">
+            <div>
+              <h2 style="font-size:1.05rem; font-weight:800; color:#2E1065;">Бірлескен тексеру тақтасы</h2>
+              <p style="font-size:0.78rem; color:var(--text-muted);">AI жобалайды — адам бекітеді (әр ұсынысты тексеріңіз)</p>
+            </div>
+            <span id="liveF1Badge" class="mono" style="background:#1A0B3E; color:var(--neon-cyan); padding:0.35rem 0.7rem; border-radius:8px; font-size:0.78rem; font-weight:800;">
+              Дәлдік: 100%
+            </span>
+          </div>
+
+          <div id="issuesContainer" style="max-height:470px; overflow-y:auto; padding-right:0.25rem;"></div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB B: 8-STEP NLP & 6 MODULES ==================== -->
+    <section id="tabArchitecture" class="tab-section">
+      <div class="section-ribbon">
+        <span>2. Жүйенің алгоритмдік архитектурасы: 8 кезеңдік NLP және 6 функционалдық модуль</span>
+        <span class="mono" style="font-size:0.78rem; color:var(--neon-pink);">Pipeline Explorer</span>
+      </div>
+
+      <div class="grid-2" style="margin-bottom:1.35rem;">
+        <!-- Interactive 8 Steps -->
+        <div class="stand-card">
+          <h3 style="font-size:1rem; font-weight:800; color:#2E1065; margin-bottom:0.75rem;">
+            8 кезеңдік NLP алгоритмі (кезеңді басып көріңіз):
+          </h3>
+          <div id="pipelineStepsList" style="display:grid; gap:0.55rem;"></div>
+        </div>
+
+        <!-- Live Step Transformation Inspector -->
+        <div class="stand-card" style="display:flex; flex-direction:column; justify-content:space-between;">
+          <div>
+            <span class="module-tag" style="background:var(--neon-pink);">КЕЗЕҢДІК ТРАНСФОРМАЦИЯ</span>
+            <h3 id="stepInspectorTitle" style="font-size:1.15rem; font-weight:800; color:#2E1065; margin:0.35rem 0 0.6rem;">
+              1. Input (Мәтінді енгізу)
+            </h3>
+            <p id="stepInspectorDesc" style="font-size:0.88rem; color:var(--text-muted); line-height:1.55; margin-bottom:1rem;">
+              Пайдаланушы мәтінін немесе суреттен оқылған деректі бастапқы күйінде жүйе жадына қабылдау.
+            </p>
+            <div style="background:#160A35; color:#F8FAFC; border-radius:12px; padding:1rem; border:1.5px solid var(--neon-cyan);">
+              <div class="mono" style="font-size:0.72rem; color:var(--neon-cyan); margin-bottom:0.45rem;">ЖҮЙЕ ІШІНДЕГІ ДЕРЕК КҮЙІ:</div>
+              <pre id="stepInspectorCode" class="mono" style="white-space:pre-wrap; font-size:0.84rem; line-height:1.5; color:#E9D5FF;"></pre>
+            </div>
+          </div>
+
+          <div style="margin-top:1.15rem; background:#FFFFFF; border-radius:12px; padding:0.9rem; border:1px solid #DDD6FE;">
+            <div style="font-weight:800; font-size:0.82rem; color:#4C1D95; margin-bottom:0.35rem;">
+              Өзектілігі: Ережені білеміз, ал қолданамыз ба?
+            </div>
+            <p style="font-size:0.8rem; color:var(--text-muted); line-height:1.5;">
+              Қысқа хабарлама жазу әдетінен орфографиялық, пунктуациялық және грамматикалық қателер жиі кездеседі. Қазақ тілі жалғамалы болғандықтан, жүйе қатені жай белгілемей, ережемен түсіндіреді.
+            </p>
+          </div>
+        </div>
+      </div>
+
+      <!-- 6 Functional Modules -->
+      <div class="stand-card">
+        <h3 style="font-size:1.05rem; font-weight:800; color:#2E1065; margin-bottom:0.9rem;">
+          Жүйенің 6 функционалдық модулі
+        </h3>
+        <div class="grid-3">
+          <div class="module-box" style="border-left-color:#9333EA;">
+            <span class="module-tag" style="background:#9333EA;">01 МОДУЛЬ</span>
+            <h4 style="font-weight:800; font-size:0.95rem;">Text Input & OCR</h4>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Мәтінді енгізу және қолжазбаны суреттен тану</p>
+          </div>
+          <div class="module-box" style="border-left-color:#6D28D9;">
+            <span class="module-tag" style="background:#6D28D9;">02 МОДУЛЬ</span>
+            <h4 style="font-weight:800; font-size:0.95rem;">Preprocessing & Tokens</h4>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Тазалау, сөйлем мен сөз (токен) санын есептеу</p>
+          </div>
+          <div class="module-box" style="border-left-color:#0891B2;">
+            <span class="module-tag" style="background:#0891B2;">03 МОДУЛЬ</span>
+            <h4 style="font-weight:800; font-size:0.95rem;">Language & Context</h4>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Морфология, үндестік заңы және контекст талдау</p>
+          </div>
+          <div class="module-box" style="border-left-color:#EC4899;">
+            <span class="module-tag" style="background:#EC4899;">04 МОДУЛЬ</span>
+            <h4 style="font-weight:800; font-size:0.95rem;">Error & AI Correction</h4>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">5 қате түрін анықтап, түзету нұсқасын ұсыну</p>
+          </div>
+          <div class="module-box" style="border-left-color:#0E7490;">
+            <span class="module-tag" style="background:#0E7490;">05 МОДУЛЬ</span>
+            <h4 style="font-weight:800; font-size:0.95rem;">Human-in-the-Loop</h4>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">AI жобалайды — адам бекітеді растау батырмалары</p>
+          </div>
+          <div class="module-box" style="border-left-color:#A21CAF;">
+            <span class="module-tag" style="background:#A21CAF;">06 МОДУЛЬ</span>
+            <h4 style="font-weight:800; font-size:0.95rem;">PISA & Analytics Profile</h4>
+            <p style="font-size:0.8rem; color:var(--text-muted); margin-top:0.25rem;">Жеке жаттығулар, PISA тесті және деңгей өлшемі</p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB C: EXPERIMENTAL METRICS & SURVEY ==================== -->
+    <section id="tabMetrics" class="tab-section">
+      <div class="section-ribbon">
+        <span>3. Практикалық эксперимент және кіріс/шығыс сауалнама нәтижелері (N = 48)</span>
+        <span class="mono" style="font-size:0.78rem; color:var(--neon-cyan);">Precision • Recall • F1-score</span>
+      </div>
+
+      <!-- Experiment Table + Interactive F1 Calculator -->
+      <div class="grid-2" style="margin-bottom:1.25rem;">
+        <div class="stand-card">
+          <h3 style="font-size:1rem; font-weight:800; color:#2E1065; margin-bottom:0.75rem;">
+            Тест жиынтықтары бойынша сапа метрикалары
+          </h3>
+          <div style="overflow-x:auto;">
+            <table class="stand-table">
+              <thead>
+                <tr>
+                  <th>Тест жиынтығы</th>
+                  <th>Қате</th>
+                  <th>TP</th>
+                  <th>FP</th>
+                  <th>FN</th>
+                  <th>Precision</th>
+                  <th>Recall</th>
+                  <th>F1-score</th>
+                </tr>
+              </thead>
+              <tbody>
+                <tr>
+                  <td>Мәтін 1 (Техникалық стиль, 85 сөз)</td>
+                  <td>8</td><td>7</td><td>1</td><td>1</td><td>0.88</td><td>0.88</td><td><strong>0.88</strong></td>
+                </tr>
+                <tr>
+                  <td>Мәтін 2 (Көркем мәтін, 110 сөз)</td>
+                  <td>10</td><td>9</td><td>1</td><td>1</td><td>0.90</td><td>0.90</td><td><strong>0.90</strong></td>
+                </tr>
+                <tr>
+                  <td>Мәтін 3 (Ғылыми стиль, 130 сөз)</td>
+                  <td>12</td><td>10</td><td>1</td><td>2</td><td>0.91</td><td>0.83</td><td><strong>0.87</strong></td>
+                </tr>
+                <tr class="summary-row">
+                  <td>Жалпы орташа көрсеткіш</td>
+                  <td>30</td><td>26</td><td>3</td><td>4</td><td>0.90</td><td>0.87</td><td style="color:#9333EA;">0.88</td>
+                </tr>
+              </tbody>
+            </table>
+          </div>
+
+          <!-- Error Categories Horizontal Bars -->
+          <h4 style="font-size:0.92rem; font-weight:800; color:#2E1065; margin:1.15rem 0 0.65rem;">
+            Қате түрлері бойынша анықтау тиімділігі:
+          </h4>
+          <div style="display:grid; gap:0.65rem; font-size:0.82rem;">
+            <div>
+              <div style="display:flex; justify-content:space-between; font-weight:700;">
+                <span>Техникалық қателер (бос орын, әріп ауысуы)</span><span style="color:#0891B2;">96%</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:96%; background:#06B6D4;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-weight:700;">
+                <span>Орфографиялық қателер (түбір, жалғау)</span><span style="color:#7E22CE;">92%</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:92%; background:#9333EA;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-weight:700;">
+                <span>Пунктуациялық қателер (нүкте, үтір, сөйлем шекарасы)</span><span style="color:#DB2777;">87%</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:87%; background:#EC4899;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-weight:700;">
+                <span>Грамматикалық қателер (септік, байланыс)</span><span style="color:#5B21B6;">82%</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:82%; background:#6D28D9;"></div></div>
+            </div>
+            <div>
+              <div style="display:flex; justify-content:space-between; font-weight:700;">
+                <span>Лексикалық / стильдік қателер (контекстке сай сөз)</span><span style="color:#A21CAF;">76%</span>
+              </div>
+              <div class="bar-track"><div class="bar-fill" style="width:76%; background:#C026D3;"></div></div>
+            </div>
+          </div>
+        </div>
+
+        <!-- Interactive TP/FP/FN Simulator + Survey Stats -->
+        <div class="stand-card" style="display:flex; flex-direction:column; justify-content:space-between; gap:1rem;">
+          <div style="background:#FFFFFF; border-radius:14px; padding:1rem; border:1.5px solid #C4B5FD;">
+            <h3 style="font-size:0.95rem; font-weight:800; color:#2E1065; margin-bottom:0.55rem;">
+              🧮 Интерактивті F1-score калькуляторы
+            </h3>
+            <div style="display:grid; gap:0.5rem; font-size:0.8rem;">
+              <label>
+                TP (Дұрыс табылған қате): <strong id="valTP">26</strong>
+                <input type="range" id="rangeTP" min="1" max="50" value="26" style="width:100%; accent-color:#9333EA;" oninput="recalcF1()"/>
+              </label>
+              <label>
+                FP (Жалған белгіленген): <strong id="valFP">3</strong>
+                <input type="range" id="rangeFP" min="0" max="20" value="3" style="width:100%; accent-color:#EC4899;" oninput="recalcF1()"/>
+              </label>
+              <label>
+                FN (Өткізіліп алынған қате): <strong id="valFN">4</strong>
+                <input type="range" id="rangeFN" min="0" max="20" value="4" style="width:100%; accent-color:#0891B2;" oninput="recalcF1()"/>
+              </label>
+            </div>
+            <div class="grid-3" style="margin-top:0.7rem;">
+              <div class="metric-pill" style="background:#F5F0FF;">
+                <div class="num" id="calcPrec" style="font-size:1.2rem;">0.90</div>
+                <div class="lbl">Precision</div>
+              </div>
+              <div class="metric-pill" style="background:#F5F0FF;">
+                <div class="num" id="calcRec" style="font-size:1.2rem; color:#0891B2;">0.87</div>
+                <div class="lbl">Recall</div>
+              </div>
+              <div class="metric-pill" style="background:#1A0B3E;">
+                <div class="num" id="calcF1" style="font-size:1.2rem; color:var(--neon-pink);">0.88</div>
+                <div class="lbl" style="color:#E9D5FF;">F1-score</div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Pre / Post Survey N=48 -->
+          <div style="background:#FFFFFF; border-radius:14px; padding:1rem; border:1.5px solid #C4B5FD;">
+            <h3 style="font-size:0.95rem; font-weight:800; color:#2E1065; margin-bottom:0.65rem;">
+              📈 Кіріс және шығыс сауалнамасы (N = 48)
+            </h3>
+            <div style="display:grid; gap:0.65rem; font-size:0.8rem;">
+              <div>
+                <div style="display:flex; justify-content:space-between; font-weight:700;">
+                  <span>Қатені өз бетімен табу</span>
+                  <span style="color:#059669;">42% → 81% (+39%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:81%; background:linear-gradient(90deg, #A78BFA 52%, #7C3AED 52%);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-weight:700;">
+                  <span>AI ұсынысын сыни тексеру</span>
+                  <span style="color:#059669;">29% → 92% (+63%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:92%; background:linear-gradient(90deg, #F9A8D4 31%, #EC4899 31%);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-weight:700;">
+                  <span>Жазбаша сауаттылық сенімі</span>
+                  <span style="color:#059669;">46% → 85% (+39%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:85%; background:linear-gradient(90deg, #A78BFA 54%, #9333EA 54%);"></div></div>
+              </div>
+              <div>
+                <div style="display:flex; justify-content:space-between; font-weight:700;">
+                  <span>PISA тапсырмасы дәлдігі</span>
+                  <span style="color:#059669;">54% → 83% (+29%)</span>
+                </div>
+                <div class="bar-track"><div class="bar-fill" style="width:83%; background:linear-gradient(90deg, #67E8F9 65%, #0891B2 65%);"></div></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- Responsible AI Card -->
+          <div style="background:#160A35; color:#F8FAFC; border-radius:14px; padding:0.95rem; border:1.5px solid var(--neon-pink); font-size:0.8rem;">
+            <div style="font-weight:800; color:var(--neon-cyan); margin-bottom:0.35rem;">🔒 Жауапты AI және қауіпсіздік қағидаттары</div>
+            <p style="color:#E2D9F3; line-height:1.5;">
+              1) <strong>Құпиялылық:</strong> ЖСН, мекенжай, телефон және құпиясөз енгізілмейді.
+              2) <strong>Сыни бақылау:</strong> Әр түзетуді адам растайды.
+              3) <strong>Авторлық мағына:</strong> Мәтіннің стилі мен мағынасын сақтау адам бақылауында.
+            </p>
+          </div>
+        </div>
+      </div>
+    </section>
+
+    <!-- ==================== TAB D: PISA & LITERACY MINI-TEST ==================== -->
+    <section id="tabPisa" class="tab-section">
+      <div class="section-ribbon">
+        <span>4. Оқу сауаттылығы және PISA форматындағы интерактивті тапсырмалар</span>
+        <span class="mono" style="font-size:0.78rem; color:var(--neon-cyan);" id="pisaScoreBadge">Ұпай: 0 / 3</span>
+      </div>
+
+      <div class="grid-2">
+        <div class="stand-card">
+          <span class="module-tag" style="background:var(--violet-deep);">PISA ОҚУ МӘТІНІ</span>
+          <h3 style="font-size:1.15rem; font-weight:800; color:#2E1065; margin:0.4rem 0 0.75rem;">
+            Жалғамалы тілдер және мәтінді компьютерлік өңдеу
+          </h3>
+          <div style="background:#FFFFFF; border-radius:12px; padding:1rem; border:1px solid #DDD6FE; font-size:0.9rem; line-height:1.65; color:var(--text-dark);">
+            <p style="margin-bottom:0.75rem;">
+              Қазақ тілі морфологиялық құрылымы жағынан жалғамалы (агглютинативті) тілдер тобына жатады. Мұндай тілдерде сөз түбірі өзгермей, оның соңына көптік, тәуелдік, септік және жіктік жалғаулары белгілі бір ретпен жалғанады. Мысалы, <em>«зерттеушілерімізге»</em> деген бір сөздің құрамында түбір мен төрт қосымша бар.
+            </p>
+            <p>
+              Қарапайым сөздікке сүйенетін бағдарламалар барлық сөз тұлғасын жаттап сақтай алмайтындықтан жиі қателеседі. Ал интеллектуалды NLP жүйесі сөзді түбір мен қосымшаға жіктеп, үндестік заңы мен сөйлем контекстін бірге талдайды. Дегенмен күрделі стильдік реңктерді соңында адам тексеріп бекітуі тиіс.
+            </p>
+          </div>
+        </div>
+
+        <div class="stand-card" id="pisaQuestionsBox" style="display:grid; gap:0.9rem;"></div>
+      </div>
+    </section>
+
+  </main>
+
+  <footer>
+    TextMind AI: Intelligent Text Analysis System • Информатика ғылыми жобасы • Бірлескен тексеру: AI жобалайды — адам бекітеді
+  </footer>
+
+  <script>
+    // Splash Screen Control
+    function closeSplash() {
+      document.getElementById("splashScreen").classList.add("hide");
+    }
+    setTimeout(closeSplash, 1900);
+
+    // Toast Notification
+    function showToast(msg) {
+      const t = document.getElementById("toast");
+      t.textContent = msg;
+      t.classList.add("show");
+      setTimeout(() => t.classList.remove("show"), 2600);
+    }
+
+    // Tab Navigation
+    document.querySelectorAll(".tab-btn").forEach((btn) => {
+      btn.addEventListener("click", () => {
+        document.querySelectorAll(".tab-btn").forEach((b) => b.classList.remove("active"));
+        document.querySelectorAll(".tab-section").forEach((s) => s.classList.remove("active"));
+        btn.classList.add("active");
+        document.getElementById(btn.dataset.target).classList.add("active");
+      });
+    });
+
+    // Presets & OCR Simulation
+    const PRESETS = [
+      "Мен информатика сабағында мәтіндік деректерді  өдеу алгоритмдерін зерттеймін Мәтінді компютерге енгізгеннен кейін жүйе оны бірнеше кезен арқылы талдай алады",
+      "Күзгі жел соғып жапырақтар жерге түсе бастады  Табиғаттың бұл ерекше көрінісі адамға терен ой салады Бірақ біз уақыттың қалай тез өткенін байқамай қаламыз",
+      "Жасанды интеллект жүйелері деректерді талдау барысында контекстік байланыстарды ескереді  Сондықтан алгоритм ұсынған түзетулерді адам қайта тексеруі кажет"
+    ];
+
+    function loadPreset(idx) {
+      document.getElementById("inputBox").value = PRESETS[idx];
+      runAnalysis();
+      showToast(`Тест мәтіні #${idx + 1} жүктелді және талданды`);
+    }
+
+    function simulateOCR() {
+      document.getElementById("inputBox").value =
+        "Қолжазбадан танылған мәтін: Бүгін біз қазақ тіліндегі сөйлемдерді талдауды үйрендік  Әрбір сөздің түбірі мен жалғауын дұрыс жазу сауаттылықты арттырады";
+      runAnalysis();
+      showToast("OCR модулі: қолжазба үлгісі сәтті танылды!");
+    }
+
+    function clearInput() {
+      document.getElementById("inputBox").value = "";
+      document.getElementById("outputBox").value = "";
+      document.getElementById("issuesContainer").innerHTML =
+        '<p style="font-size:0.85rem; color:#5B4B8A;">Талдау үшін сол жақ өріске мәтін енгізіңіз.</p>';
+      updateCounters("", []);
+    }
+
+    // Kazakh Spelling & Grammar Dictionary Rules
+    const ORTHO_DICTIONARY = [
+      { wrong: "өдеу", right: "өңдеу", rule: "Түбір сөздегі «ң» дыбысы түсіп қалған. Дұрыс нұсқасы: «өңдеу»." },
+      { wrong: "кезен", right: "кезең", rule: "Сөз соңында мұрын жолды «ң» әрпі жазылады: «кезең»." },
+      { wrong: "компютерге", right: "компьютерге", rule: "Кірме сөзде жіңішкелік белгісі «ь» жазылады: «компьютерге»." },
+      { wrong: "компютер", right: "компьютер", rule: "Кірме сөзде «ь» таңбасы сақталады: «компьютер»." },
+      { wrong: "терен", right: "терең", rule: "Сөз соңында «н» емес, «ң» әрпі жазылады: «терең»." },
+      { wrong: "кажет", right: "қажет", rule: "Сөз басында қатаң «қ» әрпі жазылады: «қажет»." },
+      { wrong: "акпарат", right: "ақпарат", rule: "Жуан дауысты дыбыспен «қ» әрпі жазылады: «ақпарат»." },
+      { wrong: "багдарлама", right: "бағдарлама", rule: "Жуан буынды сөзде «ғ» әрпі жазылады: «бағдарлама»." },
+      { wrong: "мугалім", right: "мұғалім", rule: "Қазақ тілінің төл дыбыстары «ұ» және «ғ» сақталуы тиіс: «мұғалім»." },
+      { wrong: "сабак", right: "сабақ", rule: "Сөз соңында «к» емес, «қ» әрпі жазылады: «сабақ»." }
+    ];
+
+    let detectedIssues = [];
+    let baseRawText = "";
+
+    function checkPrivacy(text) {
+      const hasIIN = /\b\d{12}\b/.test(text);
+      const hasPhone = /(\+7|8)[\s\-]?\(?\d{3}\)?[\s\-]?\d{3}[\s\-]?\d{2}[\s\-]?\d{2}/.test(text);
+      const bar = document.getElementById("privacyBar");
+      const status = document.getElementById("privacyStatus");
+      if (hasIIN || hasPhone) {
+        bar.classList.add("alert");
+        status.textContent = "⚠️ Жеке дерек анықталды!";
+      } else {
+        bar.classList.remove("alert");
+        status.textContent = "Қауіпсіз";
+      }
+    }
+
+    function runAnalysis() {
+      const raw = document.getElementById("inputBox").value;
+      baseRawText = raw;
+      checkPrivacy(raw);
+
+      const issues = [];
+      if (!raw.trim()) {
+        clearInput();
+        return;
+      }
+
+      // 1. Technical: Double spaces
+      if (/ {2,}/.test(raw)) {
+        issues.push({
+          id: "tech_space",
+          category: "Техникалық",
+          catClass: "cat-tech",
+          original: "  (қосарланған бос орын)",
+          findRegex: / {2,}/g,
+          replacement: " ",
+          explanation: "Сөздер арасында артық бос орындар қойылған. Бір ғана бос орын қалдыру ұсынылады.",
+          status: "pending"
+        });
+      }
+
+      // 2. Orthographic dictionary matches
+      ORTHO_DICTIONARY.forEach((entry, idx) => {
+        const reg = new RegExp(`(^|\\s|[«"(])${entry.wrong}(?=$|\\s|[.,!?;:»")])`, "gi");
+        if (reg.test(raw)) {
+          issues.push({
+            id: `ortho_${idx}`,
+            category: "Орфографиялық",
+            catClass: "cat-ortho",
+            original: entry.wrong,
+            findRegex: new RegExp(entry.wrong, "g"),
+            replacement: entry.right,
+            explanation: entry.rule,
+            status: "pending"
+          });
+        }
+      });
+
+      // 3. Grammar / Vowel Harmony check (үндестік заңы: жуан + жіңішке қосымша)
+      const hardBackViolation = raw.match(/\b[аоұықғ][а-яәіңғүұқөһ]*?(лер|дер|тер|нің|дің|тің|ге|ке)\b/gi);
+      if (hardBackViolation) {
+        hardBackViolation.forEach((word, i) => {
+          issues.push({
+            id: `gram_${i}`,
+            category: "Грамматикалық",
+            catClass: "cat-gram",
+            original: word,
+            findRegex: null,
+            replacement: word + " (үндестік тексеру)",
+            explanation: `«${word}» сөзінде буын үндестігі бұзылған болуы мүмкін (жуан түбірге жіңішке қосымша жалғанған).`,
+            status: "pending"
+          });
+        });
+      }
+
+      // 4. Punctuation: Missing period before capitalized next sentence
+      const missingDotMatch = raw.match(/([а-яәіңғүұқөһ]{3,})\s+([А-ЯӘІҢҒҮҰҚӨҺ][а-яәіңғүұқөһ]{2,})/g);
+      if (missingDotMatch) {
+        missingDotMatch.forEach((pair, i) => {
+          const parts = pair.split(/\s+/);
+          issues.push({
+            id: `punct_mid_${i}`,
+            category: "Пунктуациялық",
+            catClass: "cat-punct",
+            original: pair,
+            findRegex: new RegExp(pair.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+            replacement: `${parts[0]}. ${parts[1]}`,
+            explanation: `«${parts[0]}» сөзінен кейін ой аяқталып, жаңа сөйлем бас әріппен басталған — арасына нүкте қойылуы тиіс.`,
+            status: "pending"
+          });
+        });
+      }
+
+      // 5. Punctuation: Missing comma before conjunctions (Бірақ, Сондықтан)
+      const conjMatch = raw.match(/([а-яәіңғүұқөһ]+)\s+(бірақ|сондықтан|алайда)\b/gi);
+      if (conjMatch) {
+        conjMatch.forEach((phrase, i) => {
+          const [w1, w2] = phrase.split(/\s+/);
+          issues.push({
+            id: `punct_conj_${i}`,
+            category: "Пунктуациялық",
+            catClass: "cat-punct",
+            original: phrase,
+            findRegex: new RegExp(phrase.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")),
+            replacement: `${w1}, ${w2}`,
+            explanation: `Қарсылықты/себеп-салдар жалғаулықтың («${w2}») алдынан үтір қойылады.`,
+            status: "pending"
+          });
+        });
+      }
+
+      // 6. Punctuation: Missing final period
+      const trimmed = raw.trim();
+      if (trimmed.length > 0 && !/[.!?…]$/.test(trimmed)) {
+        const lastWord = trimmed.split(/\s+/).pop();
+        issues.push({
+          id: "punct_end",
+          category: "Пунктуациялық",
+          catClass: "cat-punct",
+          original: lastWord,
+          findRegex: new RegExp(`${lastWord.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}\\s*$`),
+          replacement: `${lastWord}.`,
+          explanation: "Сөйлем соңында тиісті тыныс белгісі (нүкте) қойылмаған.",
+          status: "pending"
+        });
+      }
+
+      detectedIssues = issues;
+      renderIssues();
+      rebuildOutput();
+    }
+
+    function renderIssues() {
+      const container = document.getElementById("issuesContainer");
+      container.innerHTML = "";
+
+      if (detectedIssues.length === 0) {
+        container.innerHTML = `
+          <div style="background:#ECFDF5; border:1.5px solid #6EE7B7; color:#065F46; padding:1rem; border-radius:12px; font-size:0.88rem; font-weight:600;">
+            ✨ Керемет! Мәтінде орфографиялық, пунктуациялық немесе техникалық қателер табылмады.
+          </div>`;
+        updateCounters(baseRawText, detectedIssues);
+        return;
+      }
+
+      detectedIssues.forEach((item, index) => {
+        const card = document.createElement("div");
+        card.className = `issue-card ${item.status === "accepted" ? "accepted" : item.status === "rejected" ? "rejected" : ""}`;
+        card.innerHTML = `
+          <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:0.4rem; margin-bottom:0.45rem;">
+            <span class="cat-badge ${item.catClass}">${item.category}</span>
+            <span style="font-size:0.84rem; font-weight:800;">
+              <span style="color:#E11D48; text-decoration:line-through;">${item.original}</span>
+              <span style="margin:0 0.35rem; color:#64748B;">→</span>
+              <span style="color:#059669;">${item.replacement}</span>
+            </span>
+          </div>
+          <p style="font-size:0.82rem; color:#334155; line-height:1.45; margin-bottom:0.65rem;">
+            ${item.explanation}
+          </p>
+          <div style="display:flex; gap:0.5rem;">
+            <button class="btn btn-accept" onclick="setIssueStatus(${index}, 'accepted')">
+              ${item.status === "accepted" ? "✓ Бекітілді" : "Бекіту ✓"}
+            </button>
+            <button class="btn btn-reject" onclick="setIssueStatus(${index}, 'rejected')">
+              ${item.status === "rejected" ? "✕ Қабылданбады" : "Қабылдамау ✕"}
+            </button>
+          </div>
+        `;
+        container.appendChild(card);
+      });
+
+      updateCounters(baseRawText, detectedIssues);
+    }
+
+    function setIssueStatus(index, status) {
+      detectedIssues[index].status = detectedIssues[index].status === status ? "pending" : status;
+      renderIssues();
+      rebuildOutput();
+    }
+
+    function acceptAllFixes() {
+      if (!detectedIssues.length) return;
+      detectedIssues.forEach((i) => (i.status = "accepted"));
+      renderIssues();
+      rebuildOutput();
+      showToast("Барлық AI ұсыныстары бекітілді!");
+    }
+
+    function rebuildOutput() {
+      let text = baseRawText;
+      detectedIssues.forEach((item) => {
+        if (item.status === "accepted" && item.findRegex) {
+          text = text.replace(item.findRegex, item.replacement);
+        }
+      });
+      document.getElementById("outputBox").value = text;
+      updateCounters(baseRawText, detectedIssues);
+    }
+
+    function updateCounters(text, issues) {
+      const clean = text.trim();
+      const words = clean ? clean.split(/\s+/).length : 0;
+      const sentences = clean ? clean.split(/[.!?…]+/).filter((s) => s.trim().length > 0).length : 0;
+      const acceptedCount = issues.filter((i) => i.status === "accepted").length;
+
+      document.getElementById("statWords").textContent = words;
+      document.getElementById("statSentences").textContent = sentences;
+      document.getElementById("statFound").textContent = issues.length;
+      document.getElementById("statAccepted").textContent = acceptedCount;
+
+      const precision = issues.length > 0 ? Math.round(((issues.length - issues.filter((i) => i.status === "rejected").length) / issues.length) * 100) : 100;
+      document.getElementById("liveF1Badge").textContent = `Сенімділік: ${precision}%`;
+    }
+
+    function copyFinalText() {
+      const box = document.getElementById("outputBox");
+      box.select();
+      document.execCommand("copy");
+      showToast("Бекітілген мәтін алмасу буферіне көшірілді!");
+    }
+
+    // Tab B: 8-Step Interactive Pipeline
+    const NLP_STEPS = [
+      {
+        num: 1, color: "#9333EA", title: "1. Input (Мәтінді енгізу)",
+        desc: "Пайдаланушы мәтінін пернетақта арқылы немесе қолжазба суретінен (OCR) жүйеге қабылдау.",
+        code: 'raw_input = "Мәтіндік деректерді  өдеу алгоритмдері"'
+      },
+      {
+        num: 2, color: "#6D28D9", title: "2. Preprocessing (Тазалау)",
+        desc: "Артық бос орындар мен бөгде таңбаларды реттеп, мәтінді стандартты форматқа келтіру.",
+        code: 'cleaned = raw_input.replace(/\\s+/g, " ").trim()\n// -> "Мәтіндік деректерді өдеу алгоритмдері"'
+      },
+      {
+        num: 3, color: "#EC4899", title: "3. Tokenization (Токендеу)",
+        desc: "Тазаланған мәтінді сөйлемдерге және жеке сөз-токендерге бөлу.",
+        code: 'tokens = ["Мәтіндік", "деректерді", "өдеу", "алгоритмдері"]\n// Токен саны: 4'
+      },
+      {
+        num: 4, color: "#7C3AED", title: "4. Morphology (Морфология)",
+        desc: "Қазақ тілінің жалғамалы табиғатына сай сөз түбірін, жұрнақ-жалғауларын және үндестік заңын талдау.",
+        code: '"алгоритмдері" -> түбір: "алгоритм" + көптік: "-дер" + тәуелдік: "-і"'
+      },
+      {
+        num: 5, color: "#0891B2", title: "5. Context (Контекст талдау)",
+        desc: "Сөздің сөйлем ішіндегі басқа сөздермен мағыналық және синтаксистік байланысын анықтау.",
+        code: 'context("өдеу") -> объектісі: "деректерді" -> мағыналық сәйкестік: "өңдеу"'
+      },
+      {
+        num: 6, color: "#DB2777", title: "6. Detection (Қате анықтау)",
+        desc: "Орфографиялық, пунктуациялық, грамматикалық, лексикалық және техникалық ауытқуларды белгілеу.",
+        code: 'detected = [{ token: "өдеу", type: "Орфографиялық", confidence: 0.96 }]'
+      },
+      {
+        num: 7, color: "#0E7490", title: "7. AI Correction (Түзету)",
+        desc: "Контекстке сәйкес дұрыс нұсқаны жобалап, адамның растауына ұсыну.",
+        code: 'suggestion = "өдеу" -> "өңдеу" (Human-in-the-Loop бекітуін күтуде)'
+      },
+      {
+        num: 8, color: "#9333EA", title: "8. Evaluation (Бағалау)",
+        desc: "Нәтижені эталондық мәтінмен салыстырып, Precision, Recall және F1-score көрсеткіштерін есептеу.",
+        code: 'Precision = 0.90 | Recall = 0.87 | F1-score = 0.88'
+      }
+    ];
+
+    function initPipeline() {
+      const list = document.getElementById("pipelineStepsList");
+      NLP_STEPS.forEach((st, idx) => {
+        const el = document.createElement("div");
+        el.className = `step-node ${idx === 0 ? "active" : ""}`;
+        el.innerHTML = `
+          <div class="step-circle" style="background:${st.color};">${st.num}</div>
+          <div>
+            <div style="font-weight:800; font-size:0.88rem; color:#1E103C;">${st.title}</div>
+            <div style="font-size:0.76rem; color:#5B4B8A;">${st.desc.slice(0, 58)}...</div>
+          </div>
+        `;
+        el.addEventListener("click", () => {
+          document.querySelectorAll(".step-node").forEach((n) => n.classList.remove("active"));
+          el.classList.add("active");
+          document.getElementById("stepInspectorTitle").textContent = st.title;
+          document.getElementById("stepInspectorDesc").textContent = st.desc;
+          document.getElementById("stepInspectorCode").textContent = st.code;
+        });
+        list.appendChild(el);
+      });
+      document.getElementById("stepInspectorCode").textContent = NLP_STEPS[0].code;
+    }
+
+    // Tab C: Interactive F1 Calculator
+    function recalcF1() {
+      const tp = Number(document.getElementById("rangeTP").value);
+      const fp = Number(document.getElementById("rangeFP").value);
+      const fn = Number(document.getElementById("rangeFN").value);
+
+      document.getElementById("valTP").textContent = tp;
+      document.getElementById("valFP").textContent = fp;
+      document.getElementById("valFN").textContent = fn;
+
+      const prec = tp + fp > 0 ? tp / (tp + fp) : 0;
+      const rec = tp + fn > 0 ? tp / (tp + fn) : 0;
+      const f1 = prec + rec > 0 ? (2 * prec * rec) / (prec + rec) : 0;
+
+      document.getElementById("calcPrec").textContent = prec.toFixed(2);
+      document.getElementById("calcRec").textContent = rec.toFixed(2);
+      document.getElementById("calcF1").textContent = f1.toFixed(2);
+    }
+
+    // Tab D: PISA Literacy Quiz
+    const PISA_QUESTIONS = [
+      {
+        level: "1-деңгей • Ақпаратты табу",
+        q: "Мәтінге сәйкес, неліктен қарапайым сөздікке сүйенетін бағдарламалар қазақ тілін талдауда жиі қателеседі?",
+        options: [
+          "Қазақ тілінде сөйлемдер тым қысқа болғандықтан",
+          "Бір түбірге бірнеше қосымша жалғанып, көптеген сөз тұлғасы жасалатындықтан",
+          "Қазақ тілінде тыныс белгілері қолданылмайтындықтан"
+        ],
+        correct: 1,
+        explain: "Дұрыс! Жалғамалы тілде бір түбірден жүздеген сөз тұлғасы жасалатындықтан, сөздік олардың бәрін қамти алмайды."
+      },
+      {
+        level: "2-деңгей • Түсіну және интерпретациялау",
+        q: "«Зерттеушілерімізге» сөзін талдау үшін TextMind AI ең алдымен қандай кезеңді қолданады?",
+        options: [
+          "Сөзді түбір мен қосымшаларға жіктейтін морфологиялық талдауды",
+          "Мәтіндегі барлық сандарды өшіру кезеңін",
+          "Сөйлемді ағылшын тіліне аудару кезеңін"
+        ],
+        correct: 0,
+        explain: "Дұрыс! Морфологиялық талдау сөздің түбірі мен жалғауларын дәл ажыратып береді."
+      },
+      {
+        level: "3-деңгей • Бағалау және рефлексия",
+        q: "Неліктен жүйеде «AI жобалайды — адам бекітеді» қағидаты қолданылады?",
+        options: [
+          "Компьютер мәтінді мүлде оқи алмайтындықтан",
+          "Күрделі стильдік реңктер мен авторлық мағынаны адам саналы түрде тексеріп растауы үшін",
+          "Бағдарламаның жұмысын баяулату үшін"
+        ],
+        correct: 1,
+        explain: "Дұрыс! Бұл сыни ойлауды дамытады және мәтіннің авторлық мағынасын сақтауға кепілдік береді."
+      }
+    ];
+
+    let pisaScore = 0;
+    function initPisa() {
+      const box = document.getElementById("pisaQuestionsBox");
+      PISA_QUESTIONS.forEach((item, qIdx) => {
+        const card = document.createElement("div");
+        card.style.cssText = "background:#FFFFFF; border-radius:14px; padding:1rem; border:1.5px solid #DDD6FE;";
+        const optsHtml = item.options
+          .map(
+            (opt, oIdx) =>
+              `<button class="btn btn-outline" style="width:100%; justify-content:flex-start; text-align:left; margin-top:0.45rem;" onclick="answerPisa(this, ${qIdx}, ${oIdx})">${oIdx + 1}) ${opt}</button>`
+          )
+          .join("");
+
+        card.innerHTML = `
+          <div style="font-size:0.74rem; font-weight:800; color:#9333EA; text-transform:uppercase;">${item.level}</div>
+          <div style="font-size:0.9rem; font-weight:700; color:#1E103C; margin-top:0.25rem;">${item.q}</div>
+          <div>${optsHtml}</div>
+          <div id="pisaFb_${qIdx}" style="display:none; margin-top:0.6rem; padding:0.65rem; border-radius:8px; font-size:0.8rem; font-weight:600;"></div>
+        `;
+        box.appendChild(card);
+      });
+    }
+
+    function answerPisa(btn, qIdx, oIdx) {
+      const parent = btn.parentElement;
+      if (parent.dataset.answered) return;
+      parent.dataset.answered = "true";
+
+      const item = PISA_QUESTIONS[qIdx];
+      const fb = document.getElementById(`pisaFb_${qIdx}`);
+      fb.style.display = "block";
+
+      if (oIdx === item.correct) {
+        btn.style.background = "#ECFDF5";
+        btn.style.borderColor = "#059669";
+        btn.style.color = "#065F46";
+        fb.style.background = "#ECFDF5";
+        fb.style.color = "#065F46";
+        fb.textContent = "✅ " + item.explain;
+        pisaScore++;
+        document.getElementById("pisaScoreBadge").textContent = `Ұпай: ${pisaScore} / ${PISA_QUESTIONS.length}`;
+      } else {
+        btn.style.background = "#FFE4E6";
+        btn.style.borderColor = "#E11D48";
+        btn.style.color = "#9F1239";
+        fb.style.background = "#FFE4E6";
+        fb.style.color = "#9F1239";
+        fb.textContent = "❌ Қате жауап. " + item.explain;
+      }
+    }
+
+    // Initialize Application
+    window.onload = function () {
+      initPipeline();
+      initPisa();
+      loadPreset(0);
+    };
+  </script>
+</body>
+</html>
